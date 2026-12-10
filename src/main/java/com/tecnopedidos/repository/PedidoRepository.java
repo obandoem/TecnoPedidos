@@ -44,4 +44,9 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     long countByEmpresa_IdEmpresaAndEstadoNotIn(Long idEmpresa, Collection<EstadoPedido> estados);
 
     List<Pedido> findTop5ByEmpresa_IdEmpresaOrderByFechaCreacionDescIdPedidoDesc(Long idEmpresa);
+    
+    
+    // HU-22: verifica si el cliente tiene pedidos abiertos en su empresa.
+boolean existsByEmpresa_IdEmpresaAndCliente_IdClienteAndEstadoNotIn(
+        Long idEmpresa, Long idCliente, Collection<EstadoPedido> estadosCerrados);
 }

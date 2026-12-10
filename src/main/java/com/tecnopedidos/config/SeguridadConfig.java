@@ -36,7 +36,8 @@ public class SeguridadConfig {
 
                 // Administrador: asignar tecnico y cancelar pedidos (HU-08, HU-24)
                 .requestMatchers(HttpMethod.POST, "/pedidos/*/asignar", "/pedidos/*/cancelar").hasRole("ADMIN")
-
+                // HU-22: solo el administrador puede desactivar clientes.
+                .requestMatchers(HttpMethod.POST, "/clientes/desactivar/**").hasRole("ADMIN")
                 // Administrador y vendedor: consulta de inventario, clientes y pedidos
                 .requestMatchers("/productos/**", "/inventario/**", "/clientes/**", "/pedidos/**")
                     .hasAnyRole("ADMIN", "VENDEDOR")
