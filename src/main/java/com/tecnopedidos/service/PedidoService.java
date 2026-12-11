@@ -12,6 +12,7 @@ import com.tecnopedidos.repository.PedidoRepository;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +57,25 @@ public class PedidoService {
     @Transactional(readOnly = true)
     public List<Pedido> buscar(EstadoPedido estado) {
         return pedidoRepository.buscar(empresaActual.getIdEmpresa(), estado);
+    }
+
+    // Historial filtrable por estado, cliente, tecnico y fechas (HU-14).
+    // "hasta" incluye todo ese dia: se busca hasta antes de la medianoche siguiente.
+    @Transactional(readOnly = true)
+    public List<Pedido> buscar(EstadoPedido estado, Long idCliente, Long idTecnico,
+                               LocalDate desde, LocalDate hasta) {
+
+        if (desde != null && hasta != null && hasta.isBefore(desde)) {
+            throw new IllegalArgumentException("La fecha final no puede ser anterior a la fecha inicial");
+        }
+
+        return pedidoRepository.buscarConFiltros(
+                empresaActual.getIdEmpresa(),
+                estado,
+                idCliente,
+                idTecnico,
+                desde != null ? desde.atStartOfDay() : null,
+                hasta != null ? hasta.plusDays(1).atStartOfDay() : null);
     }
 
     @Transactional(readOnly = true)

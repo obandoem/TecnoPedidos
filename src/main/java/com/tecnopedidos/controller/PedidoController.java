@@ -10,7 +10,9 @@ import com.tecnopedidos.service.PedidoService;
 import com.tecnopedidos.service.ProductoService;
 import com.tecnopedidos.service.SeguimientoService;
 import jakarta.servlet.http.HttpSession;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,7 +30,7 @@ public class PedidoController {
     private final PedidoService pedidoService;
     private final SeguimientoService seguimientoService;
     private final ClienteService clienteService;
-        private final ProductoService productoService;
+    private final ProductoService productoService;
     private final CodigoQrService codigoQrService;
 
     public PedidoController(PedidoService pedidoService,
@@ -57,11 +59,29 @@ public class PedidoController {
     // Listado (P06)
     // ------------------------------------------------------------------
 
+    // Historial con filtros combinables: estado, cliente, tecnico y fechas (HU-14)
     @GetMapping
-    public String listar(@RequestParam(required = false) EstadoPedido estado, Model model) {
-        model.addAttribute("pedidos", pedidoService.buscar(estado));
+    public String listar(@RequestParam(required = false) EstadoPedido estado,
+                         @RequestParam(required = false) Long idCliente,
+                         @RequestParam(required = false) Long idTecnico,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                         Model model) {
+        try {
+            model.addAttribute("pedidos", pedidoService.buscar(estado, idCliente, idTecnico, desde, hasta));
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("pedidos", List.of());
+            model.addAttribute("error", e.getMessage());
+        }
+
         model.addAttribute("estados", EstadoPedido.values());
+        model.addAttribute("clientes", clienteService.buscar(null));
+        model.addAttribute("tecnicos", seguimientoService.tecnicosDisponibles());
         model.addAttribute("estado", estado);
+        model.addAttribute("idCliente", idCliente);
+        model.addAttribute("idTecnico", idTecnico);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
         return "pedidos/listado";
     }
 
