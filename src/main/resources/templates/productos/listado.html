@@ -19,10 +19,17 @@
                     <p class="text-secondary mb-0" th:text="#{inventario.subtitulo}">
                         Consulta productos, precios y disponibilidad del catálogo.</p>
                 </div>
-                <button type="button" class="btn btn-primary" th:if="${esAdmin}"
-                        data-bs-toggle="offcanvas" data-bs-target="#nuevoProducto">
-                    <i class="bi bi-plus-lg me-1"></i><span th:text="#{producto.nuevo}">Nuevo producto</span>
-                </button>
+                <div class="d-flex gap-2" th:if="${esAdmin}">
+                    <!-- Exportar con los mismos filtros de la pantalla (HU-19) -->
+                    <a class="btn btn-outline-success"
+                       th:href="@{/productos/exportar(texto=${texto}, idCategoria=${idCategoria}, estado=${estado})}">
+                        <i class="bi bi-filetype-csv me-1"></i><span th:text="#{comun.exportarCsv}">Exportar CSV</span>
+                    </a>
+                    <button type="button" class="btn btn-primary"
+                            data-bs-toggle="offcanvas" data-bs-target="#nuevoProducto">
+                        <i class="bi bi-plus-lg me-1"></i><span th:text="#{producto.nuevo}">Nuevo producto</span>
+                    </button>
+                </div>
             </div>
 
             <div th:replace="~{layout/plantilla :: mensajes}"></div>

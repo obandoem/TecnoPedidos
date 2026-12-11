@@ -3,15 +3,21 @@ package com.tecnopedidos.controller;
 import com.tecnopedidos.domain.Categoria;
 import com.tecnopedidos.domain.Producto;
 import com.tecnopedidos.service.CategoriaService;
+import com.tecnopedidos.service.ExportacionService;
 import com.tecnopedidos.service.FirebaseStorageService;
 import com.tecnopedidos.service.MovimientoInventarioService;
 import com.tecnopedidos.service.ProductoService;
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -30,15 +36,18 @@ public class ProductoController {
     private final CategoriaService categoriaService;
     private final MovimientoInventarioService movimientoService;
     private final FirebaseStorageService firebaseStorageService;
+    private final ExportacionService exportacionService;
 
     public ProductoController(ProductoService productoService,
                               CategoriaService categoriaService,
                               MovimientoInventarioService movimientoService,
-                              FirebaseStorageService firebaseStorageService) {
+                              FirebaseStorageService firebaseStorageService,
+                              ExportacionService exportacionService) {
         this.productoService = productoService;
         this.categoriaService = categoriaService;
         this.movimientoService = movimientoService;
         this.firebaseStorageService = firebaseStorageService;
+        this.exportacionService = exportacionService;
     }
 
     // Inventario (P03): listado, busqueda y filtros (la consulta se resuelve en el repositorio)
@@ -70,6 +79,23 @@ public class ProductoController {
         model.addAttribute("estado", estado);
 
         return "productos/listado";
+    }
+
+    // Exportar el inventario filtrado a CSV (HU-19) - solo administrador
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(
+            @RequestParam(required = false) String texto,
+            @RequestParam(required = false) Long idCategoria,
+            @RequestParam(required = false) String estado) {
+
+        var productos = productoService.buscar(texto, idCategoria, estado);
+        byte[] archivo = exportacionService.inventarioCsv(productos);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"inventario-" + LocalDate.now() + ".csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(archivo);
     }
 
     // Formulario para registrar productos

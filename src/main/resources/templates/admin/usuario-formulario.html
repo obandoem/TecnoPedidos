@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/plantilla :: head(#{menu.administracion})}"></head>
+
+<body class="bg-light">
+<div class="d-flex">
+
+    <aside th:replace="~{layout/plantilla :: sidebar('admin')}"></aside>
+
+    <div class="flex-grow-1" style="min-width: 0;">
+        <header th:replace="~{layout/plantilla :: topbar}"></header>
+
+        <main class="p-4">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb small">
+                    <li class="breadcrumb-item"><a th:href="@{/admin}" th:text="#{menu.administracion}">Administración</a></li>
+                    <li class="breadcrumb-item active"
+                        th:text="${usuario.idUsuario == null} ? #{admin.nuevoUsuario} : #{admin.editarUsuario}">Usuario</li>
+                </ol>
+            </nav>
+
+            <div class="row justify-content-center">
+                <div class="col-md-9 col-lg-7">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-header bg-white py-3">
+                            <h4 class="mb-0"
+                                th:text="${usuario.idUsuario == null} ? #{admin.nuevoUsuario} : #{admin.editarUsuario}">Usuario</h4>
+                        </div>
+
+                        <div class="card-body p-4">
+                            <div th:replace="~{layout/plantilla :: mensajes}"></div>
+
+                            <form th:action="@{/admin/usuarios/guardar}" th:object="${usuario}" method="post">
+                                <input type="hidden" th:field="*{idUsuario}">
+
+                                <div class="row g-3">
+                                    <div class="col-md-7">
+                                        <label for="nombre" class="form-label fw-semibold"
+                                               th:text="#{admin.nombre}">Nombre</label>
+                                        <input type="text" id="nombre" th:field="*{nombre}"
+                                               class="form-control" maxlength="120" required>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label for="idRol" class="form-label fw-semibold"
+                                               th:text="#{admin.rol}">Rol</label>
+                                        <select id="idRol" name="idRol" class="form-select" required>
+                                            <option value="" th:text="#{admin.seleccioneRol}">Seleccione un rol</option>
+                                            <option th:each="r : ${roles}" th:value="${r.idRol}"
+                                                    th:text="#{${'rol.' + r.nombre}}"
+                                                    th:selected="${idRol != null and idRol == r.idRol}">Rol</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <label for="correo" class="form-label fw-semibold"
+                                               th:text="#{admin.correo}">Correo</label>
+                                        <input type="email" id="correo" th:field="*{correo}"
+                                               class="form-control" maxlength="120" required>
+                                        <div class="form-text" th:text="#{admin.correoAyuda}">
+                                            Con este correo la persona inicia sesión.</div>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <label for="contrasenaNueva" class="form-label fw-semibold"
+                                               th:text="#{admin.contrasena}">Contraseña</label>
+                                        <input type="password" id="contrasenaNueva" name="contrasenaNueva"
+                                               class="form-control" minlength="8" autocomplete="new-password"
+                                               th:required="${usuario.idUsuario == null}">
+                                        <div class="form-text"
+                                             th:text="${usuario.idUsuario == null} ? #{admin.contrasenaAyudaNuevo} : #{admin.contrasenaAyudaEditar}">
+                                            Mínimo 8 caracteres.</div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2 mt-4">
+                                    <a th:href="@{/admin}" class="btn btn-outline-secondary"
+                                       th:text="#{comun.cancelar}">Cancelar</a>
+                                    <button type="submit" class="btn btn-primary" th:text="#{comun.guardar}">Guardar</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/plantilla :: scripts}"></th:block>
+</body>
+</html>
