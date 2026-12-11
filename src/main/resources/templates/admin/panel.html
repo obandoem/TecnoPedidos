@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/plantilla :: head(#{menu.administracion})}"></head>
+
+<body class="bg-light">
+<div class="d-flex">
+
+    <aside th:replace="~{layout/plantilla :: sidebar('admin')}"></aside>
+
+    <div class="flex-grow-1" style="min-width: 0;">
+        <header th:replace="~{layout/plantilla :: topbar}"></header>
+
+        <main class="p-4">
+
+            <!-- Encabezado (P09) -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <h2 class="mb-1" th:text="#{menu.administracion}">Administración</h2>
+                    <p class="text-secondary mb-0" th:text="#{admin.subtitulo}">
+                        Gestiona el equipo de trabajo y los datos de la empresa.</p>
+                </div>
+                <a th:href="@{/admin/usuarios/nuevo}" class="btn btn-primary">
+                    <i class="bi bi-person-plus me-1"></i><span th:text="#{admin.nuevoUsuario}">Nuevo usuario</span>
+                </a>
+            </div>
+
+            <div th:replace="~{layout/plantilla :: mensajes}"></div>
+
+            <div class="row g-4">
+
+                <!-- Usuarios y roles (HU-11) -->
+                <div class="col-xl-8">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="bi bi-people me-2 text-primary"></i>
+                                <span th:text="#{admin.usuarios}">Usuarios y roles</span></h5>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr class="text-uppercase small text-secondary">
+                                        <th class="ps-3" th:text="#{admin.nombre}">Nombre</th>
+                                        <th th:text="#{admin.correo}">Correo</th>
+                                        <th th:text="#{admin.rol}">Rol</th>
+                                        <th th:text="#{comun.estado}">Estado</th>
+                                        <th class="text-end pe-3"></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(usuarios)}">
+                                        <td colspan="5" class="text-center text-secondary py-5"
+                                            th:text="#{comun.sinResultados}">Sin registros</td>
+                                    </tr>
+                                    <tr th:each="u : ${usuarios}">
+                                        <td class="ps-3 fw-semibold" th:text="${u.nombre}">Nombre</td>
+                                        <td class="text-secondary" th:text="${u.correo}">correo</td>
+                                        <td>
+                                            <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis"
+                                                  th:text="#{${'rol.' + u.rol.nombre}}">Rol</span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${u.activo}" class="badge rounded-pill bg-success-subtle text-success-emphasis"
+                                                  th:text="'● ' + #{comun.activo}">Activo</span>
+                                            <span th:unless="${u.activo}" class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis"
+                                                  th:text="'● ' + #{comun.inactivo}">Inactivo</span>
+                                        </td>
+                                        <td class="text-end pe-3 text-nowrap">
+                                            <a class="btn btn-sm btn-light"
+                                               th:href="@{/admin/usuarios/editar/{id}(id=${u.idUsuario})}"
+                                               th:title="#{comun.editar}"><i class="bi bi-pencil"></i></a>
+
+                                            <form th:if="${u.activo}" method="post" class="d-inline"
+                                                  th:action="@{/admin/usuarios/{id}/desactivar(id=${u.idUsuario})}"
+                                                  th:attr="data-confirmacion=#{admin.confirmarDesactivar}"
+                                                  onsubmit="return confirm(this.dataset.confirmacion)">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                        th:title="#{comun.desactivar}"><i class="bi bi-person-x"></i></button>
+                                            </form>
+
+                                            <form th:unless="${u.activo}" method="post" class="d-inline"
+                                                  th:action="@{/admin/usuarios/{id}/activar(id=${u.idUsuario})}">
+                                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                                        th:title="#{comun.activar}"><i class="bi bi-person-check"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="card-footer bg-white small text-secondary">
+                            <i class="bi bi-shield-lock me-1"></i><span th:text="#{admin.notaContrasena}">
+                            Las contraseñas se guardan cifradas con BCrypt.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Datos de la empresa (HU-12) -->
+                <div class="col-xl-4" id="empresa">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0"><i class="bi bi-building me-2 text-primary"></i>
+                                <span th:text="#{admin.datosEmpresa}">Datos de la empresa</span></h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/empresa/guardar}" th:object="${empresa}" method="post">
+                                <div class="mb-3">
+                                    <label for="nombreEmpresa" class="form-label fw-semibold"
+                                           th:text="#{admin.nombreEmpresa}">Nombre</label>
+                                    <input type="text" id="nombreEmpresa" th:field="*{nombre}"
+                                           class="form-control" maxlength="120" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="telefonoEmpresa" class="form-label fw-semibold"
+                                           th:text="#{admin.telefono}">Teléfono</label>
+                                    <input type="text" id="telefonoEmpresa" th:field="*{telefono}"
+                                           class="form-control" maxlength="30">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="correoEmpresa" class="form-label fw-semibold"
+                                           th:text="#{admin.correo}">Correo</label>
+                                    <input type="email" id="correoEmpresa" th:field="*{correo}"
+                                           class="form-control" maxlength="120">
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-check-lg me-1"></i><span th:text="#{comun.guardar}">Guardar</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{layout/plantilla :: scripts}"></th:block>
+</body>
+</html>

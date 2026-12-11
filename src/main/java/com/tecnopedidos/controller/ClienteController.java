@@ -63,5 +63,18 @@ public class ClienteController {
             result.reject("cliente.error", e.getMessage());
             return "clientes/formulario";
         }
+        
+    }
+        // HU-22: procesa la solicitud de desactivación desde el listado de clientes.
+    @PostMapping("/desactivar/{id}")
+    public String desactivar(@PathVariable Long id, RedirectAttributes redirect) {
+        try {
+            clienteService.desactivar(id);
+            redirect.addFlashAttribute("mensaje", "Cliente desactivado correctamente");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/clientes";
     }
 }

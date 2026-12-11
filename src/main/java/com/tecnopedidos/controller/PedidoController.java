@@ -5,16 +5,25 @@ import com.tecnopedidos.domain.DetallePedido;
 import com.tecnopedidos.domain.EstadoPedido;
 import com.tecnopedidos.domain.Pedido;
 import com.tecnopedidos.service.ClienteService;
+import com.tecnopedidos.service.CodigoQrService;
+import com.tecnopedidos.service.ExportacionService;
 import com.tecnopedidos.service.PedidoService;
 import com.tecnopedidos.service.ProductoService;
 import com.tecnopedidos.service.SeguimientoService;
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 // Pedidos: listado (P06), nuevo pedido con carrito (P05), detalle y acciones
 @Controller
@@ -27,15 +36,21 @@ public class PedidoController {
     private final SeguimientoService seguimientoService;
     private final ClienteService clienteService;
     private final ProductoService productoService;
+    private final CodigoQrService codigoQrService;
+    private final ExportacionService exportacionService;
 
     public PedidoController(PedidoService pedidoService,
                             SeguimientoService seguimientoService,
                             ClienteService clienteService,
-                            ProductoService productoService) {
+                            ProductoService productoService,
+                            CodigoQrService codigoQrService,
+                            ExportacionService exportacionService) {
         this.pedidoService = pedidoService;
         this.seguimientoService = seguimientoService;
         this.clienteService = clienteService;
         this.productoService = productoService;
+        this.codigoQrService = codigoQrService;
+        this.exportacionService = exportacionService;
     }
 
     // El carrito vive en la sesion del usuario hasta confirmar el pedido
@@ -52,12 +67,48 @@ public class PedidoController {
     // Listado (P06)
     // ------------------------------------------------------------------
 
+    // Historial con filtros combinables: estado, cliente, tecnico y fechas (HU-14)
     @GetMapping
-    public String listar(@RequestParam(required = false) EstadoPedido estado, Model model) {
-        model.addAttribute("pedidos", pedidoService.buscar(estado));
+    public String listar(@RequestParam(required = false) EstadoPedido estado,
+                         @RequestParam(required = false) Long idCliente,
+                         @RequestParam(required = false) Long idTecnico,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta,
+                         Model model) {
+        try {
+            model.addAttribute("pedidos", pedidoService.buscar(estado, idCliente, idTecnico, desde, hasta));
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("pedidos", List.of());
+            model.addAttribute("error", e.getMessage());
+        }
+
         model.addAttribute("estados", EstadoPedido.values());
+        model.addAttribute("clientes", clienteService.buscar(null));
+        model.addAttribute("tecnicos", seguimientoService.tecnicosDisponibles());
         model.addAttribute("estado", estado);
+        model.addAttribute("idCliente", idCliente);
+        model.addAttribute("idTecnico", idTecnico);
+        model.addAttribute("desde", desde);
+        model.addAttribute("hasta", hasta);
         return "pedidos/listado";
+    }
+
+    // Exportar los pedidos filtrados a CSV (HU-19) - solo administrador
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(@RequestParam(required = false) EstadoPedido estado,
+                                           @RequestParam(required = false) Long idCliente,
+                                           @RequestParam(required = false) Long idTecnico,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+
+        List<Pedido> pedidos = pedidoService.buscar(estado, idCliente, idTecnico, desde, hasta);
+        byte[] archivo = exportacionService.pedidosCsv(pedidos);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"pedidos-" + LocalDate.now() + ".csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(archivo);
     }
 
     // ------------------------------------------------------------------
@@ -148,11 +199,25 @@ public class PedidoController {
     // Detalle y acciones
     // ------------------------------------------------------------------
 
-    @GetMapping("/{id}")
+       @GetMapping("/{id}")
     public String detalle(@PathVariable Long id, Model model, RedirectAttributes redirect) {
         try {
-            model.addAttribute("pedido", pedidoService.buscarPorId(id));
+            Pedido pedido = pedidoService.buscarPorId(id);
+            model.addAttribute("pedido", pedido);
             model.addAttribute("tecnicos", seguimientoService.tecnicosDisponibles());
+
+            // Codigo QR con el enlace a la consulta publica (HU-13), por ejemplo:
+            // http://localhost:8080/seguimiento-publico?codigo=TP-UZR3J7
+            if (pedido.getCodigoSeguimiento() != null) {
+                String enlace = ServletUriComponentsBuilder.fromCurrentContextPath()
+                        .path("/seguimiento-publico")
+                        .queryParam("codigo", pedido.getCodigoSeguimiento())
+                        .toUriString();
+
+                model.addAttribute("enlaceSeguimiento", enlace);
+                model.addAttribute("qrSeguimiento", codigoQrService.generarQrBase64(enlace, 220));
+            }
+
             return "pedidos/detalle";
 
         } catch (IllegalArgumentException e) {

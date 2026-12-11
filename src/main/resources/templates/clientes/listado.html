@@ -78,6 +78,15 @@
                                 <td class="text-end pe-3">
                                     <a class="btn btn-sm btn-light" th:href="@{/clientes/editar/{id}(id=${c.idCliente})}"
                                        th:title="#{comun.editar}"><i class="bi bi-pencil"></i></a>
+
+                                    <form th:if="${esAdmin and c.activo}"
+                                          th:action="@{/clientes/desactivar/{id}(id=${c.idCliente})}"
+                                          method="post" class="d-inline"
+                                          th:attr="data-confirmacion=#{cliente.confirmarDesactivacion}"
+                                          onsubmit="return confirm(this.dataset.confirmacion)">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                th:text="#{comun.desactivar}">Desactivar</button>
+                                    </form>
                                 </td>
                             </tr>
                         </tbody>

@@ -17,7 +17,7 @@
         <th:block th:replace="~{layout/plantilla :: scripts}"></th:block>
       </body>
 
-    Valores de 'activo': inicio, inventario, clientes, pedidos, bajoStock, misPedidos
+    Valores de 'activo': inicio, inventario, clientes, pedidos, bajoStock, misPedidos, admin
     Variables globales (DatosGlobalesAdvice): usuarioNombre, usuarioRol, esAdmin,
     esVendedor, esTecnico, nombreEmpresa, cantidadBajoStock
 -->
@@ -125,11 +125,11 @@
                         </a>
                     </li>
 
-                    <!-- Administracion de usuarios (P09 / HU-11, prioridad media): pendiente -->
+                    <!-- Administracion: usuarios, roles y datos de la empresa (P09 / HU-11 y HU-12) -->
                     <li class="nav-item" th:if="${esAdmin}">
-                        <a class="nav-link disabled text-secondary d-flex align-items-center" aria-disabled="true">
+                        <a th:href="@{/admin}" class="nav-link text-white d-flex align-items-center"
+                           th:classappend="${activo == 'admin'} ? 'active'">
                             <i class="bi bi-gear me-2"></i><span th:text="#{menu.administracion}">Administración</span>
-                            <i class="bi bi-lock ms-auto small" th:title="#{menu.proximamente}"></i>
                         </a>
                     </li>
                 </ul>

@@ -1,6 +1,8 @@
 package com.tecnopedidos.service;
 
 import com.tecnopedidos.domain.Cliente;
+import com.tecnopedidos.domain.EstadoPedido;
+import com.tecnopedidos.repository.PedidoRepository;
 import com.tecnopedidos.repository.ClienteRepository;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -15,11 +17,14 @@ public class ClienteService {
 
     private final ClienteRepository clienteRepository;
     private final EmpresaActualService empresaActual;
+    private final PedidoRepository pedidoRepository;
 
     public ClienteService(ClienteRepository clienteRepository,
-                          EmpresaActualService empresaActual) {
+                          EmpresaActualService empresaActual,
+                          PedidoRepository pedidoRepository) {
         this.clienteRepository = clienteRepository;
         this.empresaActual = empresaActual;
+        this.pedidoRepository = pedidoRepository;
     }
 
     @Transactional(readOnly = true)
@@ -89,5 +94,25 @@ public class ClienteService {
         cliente.setTelefono(datos.getTelefono());
 
         return clienteRepository.save(cliente);
+    }
+    
+    
+        // HU-22: desactiva el cliente solo si no tiene pedidos abiertos.
+    @Transactional
+    public void desactivar(Long idCliente) {
+        Cliente cliente = buscarPorId(idCliente);
+
+        boolean tienePedidosAbiertos =
+                pedidoRepository.existsByEmpresa_IdEmpresaAndCliente_IdClienteAndEstadoNotIn(
+                        empresaActual.getIdEmpresa(),
+                        idCliente,
+                        List.of(EstadoPedido.ENTREGADO, EstadoPedido.CANCELADO));
+
+        if (tienePedidosAbiertos) {
+            throw new IllegalStateException(
+                    "El cliente tiene pedidos abiertos y no se puede desactivar.");
+        }
+
+        cliente.setActivo(false);
     }
 }
