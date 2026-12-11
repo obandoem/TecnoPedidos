@@ -26,14 +26,16 @@ src/main/java/com/tecnopedidos/
 ├── domain/       Entidades JPA, enumeraciones y carrito del pedido
 ├── repository/   Repositorios Spring Data (consultas JPQL)
 ├── service/      Reglas de negocio, transacciones, FirebaseStorageService,
-│                 CodigoQrService (QR con ZXing) y CorreoService (Spring Mail)
-└── controller/   Controladores MVC (incluye SeguimientoPublicoController)
+│                 CodigoQrService (QR con ZXing), CorreoService (Spring Mail),
+│                 UsuarioService, EmpresaService y ExportacionService (CSV)
+└── controller/   Controladores MVC (incluye SeguimientoPublicoController y
+                  AdministracionController)
 src/main/resources/
 ├── templates/
 │   ├── layout/plantilla.html   Fragmentos: head, sidebar, topbar, idioma, mensajes,
 │   │                           estadoBadge, historial, scripts
 │   ├── login.html  inicio.html  acceso-denegado.html  seguimiento-publico.html
-│   ├── productos/  categorias/  inventario/  clientes/  pedidos/  tecnico/
+│   ├── productos/  categorias/  inventario/  clientes/  pedidos/  tecnico/  admin/
 ├── messages.properties / messages_en.properties
 ├── Firebase/
 │   ├── tecnopedidos-735e7-fi.json   Credencial de servicio (no se sube a GitHub)
@@ -87,6 +89,21 @@ Para activarlo en su computadora con Gmail:
    ```
 3. Reinicie el proyecto. Para probar, registre un cliente con un correo real y cambie el estado de uno de sus pedidos.
 
+### Administración (HU-11 y HU-12)
+
+- Menú **Administración** (`/admin`), visible solo para el administrador.
+- **Usuarios y roles:** el administrador crea usuarios de su empresa, les asigna un rol (Administrador, Vendedor o Técnico), los edita y los desactiva o reactiva. Un usuario inactivo no puede iniciar sesión.
+- Las contraseñas se guardan cifradas con BCrypt (`PasswordEncoder`). Al editar, si la contraseña se deja vacía se conserva la anterior. Mínimo 8 caracteres.
+- El correo es único en toda la plataforma, porque con él se inicia sesión.
+- El administrador no puede desactivarse a sí mismo ni quitarse su propio rol de administrador.
+- **Datos de la empresa:** nombre (obligatorio), teléfono y correo. El cambio se ve de inmediato en el menú lateral.
+
+### Historial de pedidos y exportación (HU-14 y HU-19)
+
+- En **Pedidos** se pueden combinar filtros por estado, cliente, técnico y rango de fechas (desde / hasta).
+- El administrador ve el botón **Exportar CSV** en Inventario y en Pedidos. El archivo descargado respeta los filtros aplicados en pantalla y solo trae datos de su empresa.
+- El CSV usa punto y coma (`;`) como separador y coma decimal, y se guarda en UTF-8 con BOM para que Excel en español muestre bien las tildes.
+
 ### Usuarios de prueba (datos ficticios)
 
 Contraseña de todos: **Demo2026***
@@ -109,6 +126,8 @@ Contraseña de todos: **Demo2026***
 | Clientes | ✔ | ✔ | — |
 | Registrar pedidos, marcar listo, entregar | ✔ | ✔ | — |
 | Asignar técnico y cancelar pedidos | ✔ | — | — |
+| Administración: usuarios, roles y datos de la empresa | ✔ | — | — |
+| Exportar inventario y pedidos a CSV | ✔ | — | — |
 | Bandeja y avances técnicos | — | — | ✔ (solo sus pedidos) |
 | Seguimiento público con código | Cualquier persona, sin iniciar sesión |||
 
@@ -179,11 +198,11 @@ En cada cambio de estado se avisa al cliente por correo (HU-17).
 | HU-13 Seguimiento público con código | ✔ Implementada: código único, página pública P10 y código QR (ZXing) |
 | HU-17 Notificaciones por correo (Spring Mail) | ✔ Implementada: aviso al cliente en cada cambio de estado |
 | HU-20 Imágenes de productos (Firebase) | ✔ Implementada: imágenes del catálogo y carga de imágenes JPG, PNG y WebP |
-| HU-22 Consultar y actualizar clientes | Parcial: búsqueda y edición; falta la desactivación |
-| HU-14 Filtrar historial de pedidos | Parcial: filtro por estado |
-| HU-11 Usuarios y roles (Administración) | Pendiente |
-| HU-12 Datos de la empresa | Pendiente |
-| HU-19 Exportar inventario CSV | Pendiente |
+| HU-22 Consultar y actualizar clientes | ✔ Implementada: búsqueda, edición y desactivación (rama `feature/hu-22-desactivacion-clientes`) |
+| HU-14 Filtrar historial de pedidos | ✔ Implementada: filtros combinables por estado, cliente, técnico y rango de fechas |
+| HU-11 Usuarios y roles (Administración) | ✔ Implementada: crear, editar, asignar rol, desactivar y reactivar usuarios |
+| HU-12 Datos de la empresa | ✔ Implementada: nombre, teléfono y correo de la empresa |
+| HU-19 Exportar inventario y pedidos | ✔ Implementada: archivos CSV que respetan los filtros de la pantalla |
 
 ## Navegación (coherente con el prototipo)
 
@@ -197,7 +216,7 @@ En cada cambio de estado se avisa al cliente por correo (HU-17).
 | P06 Pedidos | `/pedidos` y `/pedidos/{id}` |
 | P07 Mis pedidos (técnico) | `/tecnico/pedidos` |
 | P08 Productos con bajo stock | `/inventario/bajo-stock` |
-| P09 Administración | Pendiente (HU-11 y HU-12) |
+| P09 Administración | `/admin` (usuarios, roles y datos de la empresa; solo administrador) |
 | P10 Seguimiento público | `/seguimiento-publico` o `/seguimiento-publico?codigo=TP-XXXXXX` (sin iniciar sesión) |
 
 **Prioridad del reporte de bajo stock:** *Crítico* si el producto está agotado o tiene la mitad del mínimo o menos; *Advertencia* si está en el mínimo o por debajo, pero sobre la mitad.
