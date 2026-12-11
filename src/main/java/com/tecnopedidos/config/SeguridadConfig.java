@@ -37,6 +37,9 @@ public class SeguridadConfig {
                 // Administrador: usuarios, roles y datos de la empresa (P09 / HU-11, HU-12)
                 .requestMatchers("/admin/**").hasRole("ADMIN")
 
+                // Administrador: exportar inventario y pedidos a CSV (HU-19)
+                .requestMatchers("/productos/exportar", "/pedidos/exportar").hasRole("ADMIN")
+
                 // Administrador: asignar tecnico y cancelar pedidos (HU-08, HU-24)
                 .requestMatchers(HttpMethod.POST, "/pedidos/*/asignar", "/pedidos/*/cancelar").hasRole("ADMIN")
 

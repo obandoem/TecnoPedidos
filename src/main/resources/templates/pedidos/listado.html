@@ -18,9 +18,16 @@
                     <h2 class="mb-1" th:text="#{menu.pedidos}">Pedidos</h2>
                     <p class="text-secondary mb-0" th:text="#{pedido.subtitulo}">Consulta los pedidos y su avance.</p>
                 </div>
-                <a th:href="@{/pedidos/nuevo}" class="btn btn-primary">
-                    <i class="bi bi-plus-lg me-1"></i><span th:text="#{pedido.nuevo}">Nuevo pedido</span>
-                </a>
+                <div class="d-flex gap-2">
+                    <!-- Exportar con los mismos filtros de la pantalla (HU-19) -->
+                    <a th:if="${esAdmin}" class="btn btn-outline-success"
+                       th:href="@{/pedidos/exportar(estado=${estado}, idCliente=${idCliente}, idTecnico=${idTecnico}, desde=${desde}, hasta=${hasta})}">
+                        <i class="bi bi-filetype-csv me-1"></i><span th:text="#{comun.exportarCsv}">Exportar CSV</span>
+                    </a>
+                    <a th:href="@{/pedidos/nuevo}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i><span th:text="#{pedido.nuevo}">Nuevo pedido</span>
+                    </a>
+                </div>
             </div>
 
             <div th:replace="~{layout/plantilla :: mensajes}"></div>

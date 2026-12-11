@@ -6,13 +6,18 @@ import com.tecnopedidos.domain.EstadoPedido;
 import com.tecnopedidos.domain.Pedido;
 import com.tecnopedidos.service.ClienteService;
 import com.tecnopedidos.service.CodigoQrService;
+import com.tecnopedidos.service.ExportacionService;
 import com.tecnopedidos.service.PedidoService;
 import com.tecnopedidos.service.ProductoService;
 import com.tecnopedidos.service.SeguimientoService;
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -32,17 +37,20 @@ public class PedidoController {
     private final ClienteService clienteService;
     private final ProductoService productoService;
     private final CodigoQrService codigoQrService;
+    private final ExportacionService exportacionService;
 
     public PedidoController(PedidoService pedidoService,
                             SeguimientoService seguimientoService,
                             ClienteService clienteService,
                             ProductoService productoService,
-                            CodigoQrService codigoQrService) {
+                            CodigoQrService codigoQrService,
+                            ExportacionService exportacionService) {
         this.pedidoService = pedidoService;
         this.seguimientoService = seguimientoService;
         this.clienteService = clienteService;
         this.productoService = productoService;
         this.codigoQrService = codigoQrService;
+        this.exportacionService = exportacionService;
     }
 
     // El carrito vive en la sesion del usuario hasta confirmar el pedido
@@ -83,6 +91,24 @@ public class PedidoController {
         model.addAttribute("desde", desde);
         model.addAttribute("hasta", hasta);
         return "pedidos/listado";
+    }
+
+    // Exportar los pedidos filtrados a CSV (HU-19) - solo administrador
+    @GetMapping("/exportar")
+    public ResponseEntity<byte[]> exportar(@RequestParam(required = false) EstadoPedido estado,
+                                           @RequestParam(required = false) Long idCliente,
+                                           @RequestParam(required = false) Long idTecnico,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate hasta) {
+
+        List<Pedido> pedidos = pedidoService.buscar(estado, idCliente, idTecnico, desde, hasta);
+        byte[] archivo = exportacionService.pedidosCsv(pedidos);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        "attachment; filename=\"pedidos-" + LocalDate.now() + ".csv\"")
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .body(archivo);
     }
 
     // ------------------------------------------------------------------
