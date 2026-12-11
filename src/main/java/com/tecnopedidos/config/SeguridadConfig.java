@@ -34,6 +34,9 @@ public class SeguridadConfig {
                 .requestMatchers("/productos/nuevo", "/productos/guardar", "/productos/editar/**",
                                  "/productos/desactivar/**", "/productos/activar/**").hasRole("ADMIN")
 
+                // Administrador: usuarios, roles y datos de la empresa (P09 / HU-11, HU-12)
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+
                 // Administrador: asignar tecnico y cancelar pedidos (HU-08, HU-24)
                 .requestMatchers(HttpMethod.POST, "/pedidos/*/asignar", "/pedidos/*/cancelar").hasRole("ADMIN")
 
