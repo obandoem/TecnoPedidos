@@ -23,8 +23,8 @@ public class SeguridadConfig {
 
         http
             .authorizeHttpRequests(auth -> auth
-                // Publicas
-                .requestMatchers("/login", "/error", "/acceso-denegado").permitAll()
+                // Publicas (incluye la consulta del pedido con codigo, HU-13)
+                .requestMatchers("/login", "/error", "/acceso-denegado", "/seguimiento-publico").permitAll()
 
                 // Tecnico: solo su bandeja y sus avances (HU-09, HU-25)
                 .requestMatchers("/tecnico/**").hasRole("TECNICO")
@@ -33,6 +33,12 @@ public class SeguridadConfig {
                 .requestMatchers("/categorias/**", "/inventario/movimientos/**").hasRole("ADMIN")
                 .requestMatchers("/productos/nuevo", "/productos/guardar", "/productos/editar/**",
                                  "/productos/desactivar/**", "/productos/activar/**").hasRole("ADMIN")
+
+                // Administrador: usuarios, roles y datos de la empresa (P09 / HU-11, HU-12)
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+
+                // Administrador: exportar inventario y pedidos a CSV (HU-19)
+                .requestMatchers("/productos/exportar", "/pedidos/exportar").hasRole("ADMIN")
 
                 // Administrador: asignar tecnico y cancelar pedidos (HU-08, HU-24)
                 .requestMatchers(HttpMethod.POST, "/pedidos/*/asignar", "/pedidos/*/cancelar").hasRole("ADMIN")
